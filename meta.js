@@ -427,6 +427,7 @@ const I18N={
 function createStore(){
   const raw=(k)=>{try{return localStorage.getItem(k)}catch{return null}};
   const put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+  const KEY='kitty_express_player_v1';
   const def={
     lang:'en',
     mute:false,
@@ -436,12 +437,7 @@ function createStore(){
     unlockedDay:1,
     selectedDay:1,
     dayGrades:{},
-    best:{
-      story:Math.max(0,Number(raw('miaosuda_best'))||0),
-      sprint:Math.max(0,Number(raw('miaosuda_best_sprint'))||0),
-      endless:Math.max(0,Number(raw('miaosuda_best_endless'))||0),
-      daily:0
-    },
+    best:{story:0,sprint:0,endless:0,daily:0},
     dailyBest:{},
     dailyStreak:0,
     lastDaily:'',
@@ -453,9 +449,9 @@ function createStore(){
     totalCats:0,
     badges:[]
   };
-  let data=def;
+  let data={...def,best:{...def.best}};
   try{
-    const saved=JSON.parse(raw('miaosuda_v2')||'null');
+    const saved=JSON.parse(raw(KEY)||'null');
     if(saved && typeof saved==='object'){
       data={...def,...saved,best:{...def.best,...(saved.best||{})},dayGrades:{...(saved.dayGrades||{})},dailyBest:{...(saved.dailyBest||{})}};
     }
@@ -464,7 +460,9 @@ function createStore(){
   data.mute=false;
   if(!(data.bgmVol>0.05))data.bgmVol=0.48;
   if(!(data.sfxVol>0.05))data.sfxVol=0.8;
-  function save(){put('miaosuda_v2',JSON.stringify(data))}
+  if(data.lang!=='en'&&data.lang!=='zh')data.lang='en';
+  data.coins=Math.max(0,Number(data.coins)||0);
+  function save(){put(KEY,JSON.stringify(data))}
   function unlockBadge(id){
     if(data.badges.includes(id))return null;
     const b=BADGES.find(x=>x.id===id);
