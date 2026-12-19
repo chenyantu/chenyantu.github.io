@@ -60,13 +60,13 @@ function syncSoundIcons(){
 }
 function toggleMute(){
   store.data.mute=!store.data.mute;
-  store.save();
   syncSoundIcons();
   audio.ensure();
   audio.syncGain();
   if(!store.data.mute){
     audio.chime([587,880]);
-    if(state==='playing')audio.setMusic({playing:true});
+    if(state==='playing')audio.setMusic({playing:true,home:false});
+    else if(['home','modes','guide','locker'].includes(state))audio.setMusic({playing:true,home:true,fever:false,slow:false,urgent:false});
   }else{
     audio.setMusic({playing:false});
   }
@@ -187,7 +187,6 @@ function clearCountdown(){
 
 function home(){
   clearCountdown();
-  audio.setMusic({playing:false});
   if(panel.open)panel.close();
   if(inbox.open)inbox.close();
   if(draftModal.open)draftModal.close();
@@ -196,6 +195,10 @@ function home(){
   shift=null;
   crew.setOutfit(store.data.outfit);
   updateHomeMeta();
+  if(!store.data.mute){
+    audio.unlock();
+    audio.setMusic({playing:true,home:true,fever:false,slow:false,urgent:false});
+  }
 }
 
 function chooseMode(){
@@ -391,11 +394,12 @@ function start(){
     mode==='sprint'?t.modes.sprint.title:
     mode==='daily'?`${t.modes.daily.title} ${shift.seedDate}`:t.modes.endless.title;
   notice(startMsg,1.8);
+  audio.setMusic({playing:false});
 
   runCountdown([
     {text:'3',ms:310},{text:'2',ms:310},{text:'1',ms:310},{text:t.ui.go,ms:280,final:true}
   ],()=>{
-    audio.setMusic({playing:true,fever:false,slow:false,urgent:false});
+    audio.setMusic({playing:true,home:false,fever:false,slow:false,urgent:false});
   });
 }
 
@@ -431,7 +435,7 @@ function answerMail(index){
     audio.chime([587,784]);
   }else say(store.data.lang==='zh'?'已读不回。':'Left on read.');
   render();
-  runCountdown([{text:L().ui.resuming,ms:520,final:true}],()=>audio.setMusic({playing:true}));
+  runCountdown([{text:L().ui.resuming,ms:520,final:true}],()=>audio.setMusic({playing:true,home:false}));
 }
 for(const btn of all('#mail [data-answer]'))btn.onclick=()=>answerMail(Number(btn.dataset.answer));
 $('#skipMail').onclick=()=>answerMail();
@@ -464,7 +468,7 @@ function chooseCard(index){
     if(shift.cards.length>=3)awardBadge('deckBuilder');
   }
   render();
-  runCountdown([{text:L().ui.resuming,ms:550,final:true}],()=>audio.setMusic({playing:true}));
+  runCountdown([{text:L().ui.resuming,ms:550,final:true}],()=>audio.setMusic({playing:true,home:false}));
 }
 draftModal.addEventListener('cancel',e=>{e.preventDefault();chooseCard(0)});
 
@@ -489,7 +493,7 @@ function resume(){
   if(state!=='pause')return;
   panel.close();document.activeElement?.blur();
   audio.ensure();
-  runCountdown([{text:L().ui.resuming,ms:460,final:true}],()=>audio.setMusic({playing:true}));
+  runCountdown([{text:L().ui.resuming,ms:460,final:true}],()=>audio.setMusic({playing:true,home:false}));
 }
 
 function gradeRank(g){return {S:4,A:3,B:2,C:1}[g]||0}
@@ -571,7 +575,15 @@ $('#start').onclick=start;
 $('#guide').onclick=howTo;
 $('#pause').onclick=()=>pause();
 panel.addEventListener('cancel',e=>{e.preventDefault();if(state==='pause')resume();else home()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='playing')pause()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    audio.setMusic({playing:false});
+    if(state==='playing')pause();
+  }else if(!store.data.mute && ['home','modes','guide','locker'].includes(state)){
+    audio.unlock();
+    audio.setMusic({playing:true,home:true,fever:false,slow:false,urgent:false});
+  }
+});
 window.addEventListener('blur',()=>{if(state==='playing')pause()});
 
 function notice(message,duration=1.5){
@@ -904,7 +916,7 @@ function render(){
   board.classList.toggle('fever',g.fever && !g.boss);
   $('#feverTag').hidden=!g.fever;
 
-  if(state==='playing')audio.setMusic({playing:true,fever:g.fever,slow:g.slow,urgent});
+  if(state==='playing')audio.setMusic({playing:true,home:false,fever:g.fever,slow:g.slow,urgent});
 
   for(const item of g.queue){
     const el=boxes.get(item.id), age=item.age;

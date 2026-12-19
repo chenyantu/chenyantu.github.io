@@ -429,9 +429,9 @@ function createStore(){
   const put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
   const def={
     lang:'en',
-    mute:raw('miaosuda_mute')==='true',
-    bgmVol:0.42,
-    sfxVol:0.78,
+    mute:false,
+    bgmVol:0.48,
+    sfxVol:0.8,
     coins:0,
     unlockedDay:1,
     selectedDay:1,
@@ -460,7 +460,10 @@ function createStore(){
       data={...def,...saved,best:{...def.best,...(saved.best||{})},dayGrades:{...(saved.dayGrades||{})},dailyBest:{...(saved.dailyBest||{})}};
     }
   }catch{}
-  // Keep browser default language friendly if first visit and Chinese locale? Default EN to preserve original feel unless saved.
+  // Always open the game with sound enabled by default (user can still toggle Mute during a session).
+  data.mute=false;
+  if(!(data.bgmVol>0.05))data.bgmVol=0.48;
+  if(!(data.sfxVol>0.05))data.sfxVol=0.8;
   function save(){put('miaosuda_v2',JSON.stringify(data))}
   function unlockBadge(id){
     if(data.badges.includes(id))return null;
